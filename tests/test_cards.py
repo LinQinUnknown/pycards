@@ -3,6 +3,7 @@
 import pycards
 import random
 
+import pytest
 from hypothesis import strategies, given, settings
 from pycards.card import Deck, CardNumber, DEFAULT_SCORING
 
@@ -13,6 +14,31 @@ logging.basicConfig()
 logger.setLevel("DEBUG")
 
 STANDARD_DECK_SIZE: int = 52
+
+
+def test_draw_counts_each_card_once() -> None:
+    deck = Deck.build()
+    first, last = deck.cards[0], deck.cards[-1]
+
+    assert deck.draw(replace=True) == first
+    assert deck.ncards_deck == STANDARD_DECK_SIZE - 1
+    assert deck.ncards_draw == 1
+    assert deck.draw(from_bottom=True) == last
+    assert deck.ncards_deck == STANDARD_DECK_SIZE - 2
+    assert deck.drawn == [first]
+
+
+def test_tracked_draws_keep_other_pack_available() -> None:
+    deck = Deck.build(n_packs=2)
+    expected = deck.cards.copy()
+
+    assert deck.draw(replace=True) == expected[0]
+    assert str(expected[0]) in str(deck)
+    assert [deck.draw(replace=True) for _ in expected[1:]] == expected[1:]
+    assert deck.ncards_deck == 0
+    assert deck.ncards_draw == 2 * STANDARD_DECK_SIZE
+    with pytest.raises(ValueError, match="No cards remaining"):
+        deck.draw(replace=True)
 
 
 @settings(max_examples=20)

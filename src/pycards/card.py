@@ -123,7 +123,7 @@ class Deck(pydantic.BaseModel):
 
     def __str__(self) -> str:
         """Return string representation of deck."""
-        _cards_in_deck = [str(card) for card in self.cards if card not in self.drawn]
+        _cards_in_deck = [str(card) for card in self.cards]
         return f"{self.name}{_cards_in_deck}"
 
     @pydantic.validate_call
@@ -143,21 +143,13 @@ class Deck(pydantic.BaseModel):
         Card
             the drawn card.
         """
-        for i in range(len(self.cards)):
-            _front = self.cards[i]
-            _back = self.cards[-i]
+        if not self.cards:
+            raise ValueError("No cards remaining.")
 
-            if from_bottom and _front not in self.drawn:
-                _card = self.cards.pop(i)
-                if replace:
-                    self.drawn.append(_card)
-                return _card
-            if not from_bottom and _back not in self.drawn:
-                _card = self.cards.pop(-i)
-                if replace:
-                    self.drawn.append(_card)
-                return _card
-        raise ValueError("No cards remaining.")
+        card = self.cards.pop(-1 if from_bottom else 0)
+        if replace:
+            self.drawn.append(card)
+        return card
 
     def __add__(self, other: Self | Card) -> Self:
         if isinstance(other, Deck):
@@ -195,7 +187,7 @@ class Deck(pydantic.BaseModel):
     @property
     def ncards_deck(self) -> int:
         """Return number of cards remaining in the deck."""
-        return len(self.cards) - len(self.drawn)
+        return len(self.cards)
 
     @property
     def ncards_draw(self) -> int:
